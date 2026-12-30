@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元素研究室 · 01–36</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ee;color:#142e32;font:16px/1.6 system-ui,sans-serif}
+main{width:min(650px,93%);margin:4vh auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:20px;font-weight:800}small{letter-spacing:2px;font-weight:700}
+article{background:white;border-radius:24px;padding:clamp(16px,4vw,32px);box-shadow:0 8px 32px #17352d0c}
+.hero{background:#123e41;color:white;padding:24px;border-radius:18px;position:relative;overflow:hidden}
+svg{position:absolute;width:145px;right:-24px;top:3px;color:#aef6bf}
+h1{font-size:30px;margin:8px 0}h2{font-size:22px;margin:20px 0}p{margin:8px 0}
+button,select{font:inherit;font-weight:650;color:inherit;background:white;border:1px solid #ccd7d4;border-radius:13px;padding:13px;cursor:pointer}
+button:focus-visible,button:hover:enabled{outline:2px solid #2a857b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.grid button{min-height:68px;overflow-wrap:anywhere}
+.active,.yes{background:#d6f8df;border-color:#24865b}.no{background:#ffe4dc;border-color:#c34832}
+.wide{width:100%;margin-top:16px;background:#133f42;color:white;border:none}
+.link{background:transparent;border:none;padding:6px;font-size:14px}
+progress{width:100%;accent-color:#138060;height:10px}
+.note{padding:16px;background:#f1f6f4;border-radius:14px;margin-top:16px}
+.muted{font-size:14px;color:#496269}summary{cursor:pointer;margin:18px 0}
+table{width:100%;font-size:14px;text-align:left;border-collapse:collapse}td,th{padding:6px 2px;border-bottom:1px solid #dae2dc}
+b{color:#11684b}button:disabled{opacity:1;cursor:default}
+</style>
+<main><header><span>⚛　元素研究室</span><small>CHEM / 36</small></header><article id="app"></article></main>
+<script>
+const app=document.querySelector('#app')
+const modes=['綜合挑戰','原子序','電負度','軌域與組態','價電子']
+const names='氫氦鋰鈹硼碳氮氧氟氖鈉鎂鋁矽磷硫氯氬鉀鈣鈧鈦釩鉻錳鐵鈷鎳銅鋅鎵鍺砷硒溴氪'
+const chi=[2.20,null,.98,1.57,2.04,2.55,3.04,3.44,3.98,null,.93,1.31,1.61,1.90,2.19,2.58,3.16,null,.82,1,1.36,1.54,1.63,1.66,1.55,1.83,1.88,1.91,1.90,1.65,1.81,2.01,2.18,2.55,2.96,null]
+const sup=n=>String(n).replace(/./g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])
+// 依填入順序計算中性原子，修正鉻與銅，再按主量子數列出。
+const elements='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr'.split(' ').map((s,i)=>{
+ let z=i+1,left=z
+ let subs=['1s','2s','2p','3s','3p','4s','3d','4p'].map(k=>{
+ let cap={s:2,p:6,d:10}[k[1]],n=Math.min(left,cap)
+ if(k==='4s'&&[24,29].includes(z))n=1
+ left-=n
+ return {k,n,boxes:cap/2}
+ }).filter(a=>a.n).sort((a,b)=>a.k[0]-b.k[0])
+ let shell=subs.at(-1).k[0],v=subs.filter(a=>a.k[0]===shell).reduce((t,a)=>t+a.n,0)
+ return {z,s,label:s+'（'+names[i]+'）',x:chi[i],subs,shell,v,c:subs.map(a=>a.k+sup(a.n)).join(' ')}
+})
+function shuffle(arr){
+ let a=[...arr]
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+let mode=0,total=12,deck,pos,errors,streak
+function home(){
+ app.innerHTML=`<div class="hero"><small>H → Kr</small><h1>元素快問快答</h1>從氫到氪，練熟 36 個元素
+ <svg viewBox="0 0 150 150" fill="none" stroke="currentColor"><circle cx="75" cy="75" r="10" fill="currentColor"/>${[0,60,120].map(r=>'<ellipse cx="75" cy="75" rx="67" ry="26" transform="rotate('+r+' 75 75)"/>').join('')}<circle cx="142" cy="75" r="5" fill="currentColor"/></svg></div>
+ <h2>選擇練習主題</h2><div class="grid">${modes.map((m,i)=>`<button aria-pressed="${mode===i}" class="${mode===i?'active':''}" style="${i?'':'grid-column:1/-1'}" onclick="mode=${i};home()">${m}</button>`).join('')}</div>
+ <label class="row">每回合題數<select onchange="total=+this.value">${[8,12,20,36].map(n=>`<option ${n===total?'selected':''} value="${n}">${n} 題</option>`).join('')}</select></label>
+ <button class="wide" onclick="start()">開始挑戰 →</button>
+ <details><summary>複習小抄・元素資料表</summary><p class="muted">χ 採鮑林電負度，惰性氣體不列入比較。外層指主量子數最大的電子層。鈧至鋅的 3d 電子也可能參與成鍵，因此只考最外層電子數。</p>
+ <table><tr><th>序</th><th>元素</th><th>χ</th><th>外層</th></tr>${elements.map(e=>`<tr><td>${e.z}</td><td>${e.label}<br>${e.c}</td><td>${e.x?.toFixed(2)??'—'}</td><td>${e.v}</td></tr>`).join('')}</table></details>`
+}
+function question(m,e,variant){
+ let {z,label,c,x,v,subs,shell}=e
+ function make(title,answer,pool,why){
+ let opts=shuffle([answer,...shuffle([...new Set(pool)].filter(a=>a!==answer)).slice(0,3)])
+ return {m,title,answer,opts,why}
+ }
+ if(m===1){
+ let near=elements.filter(a=>Math.abs(a.z-z)<=5)
+ let why=label+' 的原子核有 '+z+' 個質子，所以原子序是 '+z+'。'
+ return variant?make('原子序 '+z+' 是哪個元素？',label,near.map(a=>a.label),why):make(label+' 的原子序是多少？',z,near.map(a=>a.z),why)
+ }
+ if(m===2){
+ let other=shuffle(elements.filter(a=>a.x&&a.x!==x))[0]
+ let high=x>other.x?e:other,low=high===e?other:e
+ return make('哪個元素的電負度較'+(variant?'大':'小')+'？',(variant?high:low).label,[label,other.label],
+ high.label+' '+high.x.toFixed(2)+' ＞ '+low.label+' '+low.x.toFixed(2)+'。同週期主族元素通常愈往右電負度愈大，同族通常愈往上愈大。')
+ }
+ if(m===3){
+ let why=label+' 的基態電子組態為 '+c+'。'+([24,29].includes(z)?'注意 4s 只有一個電子。':'')
+ if(variant){
+ let a=subs.find(t=>t.k==='3d'&&z<=30)||subs.at(-1)
+ let u=Math.min(a.n,2*a.boxes-a.n)
+ return make(label+' 基態的 '+a.k+' 次殼層有幾個未成對電子？',u,[0,1,2,3,4,5],why+' 依洪德定則，'+a.n+' 個電子先分占 '+a.boxes+' 個等能軌域，再配對，留下 '+u+' 個未成對電子。')
+ }
+ return make('哪個中性原子的基態組態如下？<br>'+c,label,elements.filter(a=>Math.abs(a.z-z)<=5).map(a=>a.label),why+' 各上標相加為 '+z+'，等於原子序。')
+ }
+ let d=z>=21&&z<=30
+ return make(label+' 有幾個'+(d?'最外層電子（只計 4s）':'價電子（最外層）')+'？',v,[1,2,3,4,5,6,7,8],c+'。最高主量子數 n = '+shell+'，這一層共有 '+v+' 個電子。'+(d?'此題只計最外層，未計入 3d。':''))
+}
+function start(){
+ let pools=modes.map((_,m)=>shuffle(elements.filter(e=>m!==2||e.x)))
+ let counts=[0,0,0,0,0],seen=new Set()
+ let list=Array.from({length:total},(_,i)=>{
+ let m=mode||i%4+1,p=pools[m],e=p[counts[m]%p.length],variant=counts[m]++%2,q
+ do{q=question(m,e,variant)}while(m===2&&seen.has([...q.opts].sort().join()))
+ if(m===2)seen.add([...q.opts].sort().join())
+ return q
+ })
+ run(shuffle(list))
+}
+function run(list){deck=list;errors=[];pos=streak=0;show()}
+function show(){
+ if(pos===deck.length){
+ app.innerHTML=`<small>RESULT / 本回合</small><h1>答對 ${pos-errors.length} / ${pos} 題</h1>${modes.map((m,i)=>{
+ let n=deck.filter(q=>q.m===i).length
+ return n?'<p>'+m+'　'+(n-errors.filter(q=>q.m===i).length)+' / '+n+'</p>':''
+ }).join('')}${errors.length?'<button class="wide" onclick="run(shuffle(errors))">重練錯題（'+errors.length+'）</button>':'<b>全部答對！</b>'}<button class="wide" onclick="start()">再來一回合</button><button class="link" onclick="home()">回主選單</button>`
+ return
+ }
+ let q=deck[pos]
+ app.innerHTML=`<div class="row"><button class="link" onclick="home()">← 結束練習</button><b>${pos+1} / ${deck.length}</b><span id="combo">連對 ${streak}</span></div>
+ <progress max="${deck.length}" value="${pos}"></progress><p class="muted">${modes[q.m]} · 單選題</p><h2>${q.title}</h2>
+ <div class="grid">${q.opts.map((o,i)=>`<button onclick="answer(${i})">${o}</button>`).join('')}</div><div id="feedback" aria-live="polite"></div>`
+}
+function answer(i){
+ let q=deck[pos],ok=q.opts[i]===q.answer
+ if(!ok)errors.push(q)
+ streak=ok?streak+1:0
+ document.querySelector('#combo').textContent='連對 '+streak
+ document.querySelector('progress').value=pos+1
+ document.querySelectorAll('.grid button').forEach((btn,j)=>{
+ btn.disabled=true
+ if(q.opts[j]===q.answer)btn.className='yes'
+ else if(i===j)btn.className='no'
+ })
+ document.querySelector('#feedback').innerHTML=`<div class="note"><b>${ok?'答對了！':'再記一次，正解是 '+q.answer}</b><p>${q.why}</p></div><button class="wide" onclick="pos++;show()">${pos+1===deck.length?'查看成績':'下一題 →'}</button>`
+}
+home()
+</script></html>
